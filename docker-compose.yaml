@@ -1,0 +1,11 @@
+services:
+  ansible:
+    image: ansible-custom
+    pull_policy: never
+    build: .
+    volumes:
+      - .:/workspace
+      - ~/.ssh/id_syslq:/root/.ssh/id_syslq:ro
+    working_dir: /workspace
+    command: ["sleep", "infinity"]
+

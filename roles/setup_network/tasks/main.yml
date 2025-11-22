@@ -1,0 +1,49 @@
+---
+# 1. Identify existing Netplan files (e.g., default cloud-init files)
+- name: Find existing Netplan configuration files
+  ansible.builtin.find:
+    paths: /etc/netplan
+    patterns: "*.yaml,*.yml"
+    # We exclude the file we are about to create to prevent conflicts on repeated runs
+    excludes: "99-static-config.yaml"
+  register: found_netplan_files
+
+# 2. Rename them by appending '_' so Netplan ignores them
+- name: Disable existing Netplan files (backup)
+  ansible.builtin.command:
+    cmd: "mv {{ item.path }} {{ item.path }}_"
+  loop: "{{ found_netplan_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# 3. Create the new configuration
+- name: Create Netplan configuration
+  ansible.builtin.copy:
+    dest: /etc/netplan/99-static-config.yaml
+    mode: '0600'
+    content: |
+      network:
+        version: 2
+        renderer: networkd
+        ethernets:
+          {{ net_interface }}:
+            dhcp4: no
+            addresses:
+              - {{ static_ip }}
+            routes:
+              - to: default
+                via: {{ gateway_ip }}
+            nameservers:
+              addresses: {{ dns_servers }}
+
+# 4. Apply changes
+- name: Apply Netplan (Async to prevent hang)
+  ansible.builtin.shell: netplan apply
+  async: 10
+  poll: 0
+  ignore_errors: true
+  register: netplan_result
+
+- name: WARNING
+  ansible.builtin.debug:
+    msg: "Netplan applied. Connection will likely drop now. New IP: {{ static_ip }}"

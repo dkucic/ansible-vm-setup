@@ -1,0 +1,4 @@
+target_user: "smesko"
+packages_list:
+  - docker.io
+  - docker-compose-v2

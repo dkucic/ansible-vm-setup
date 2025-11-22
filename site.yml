@@ -1,0 +1,8 @@
+---
+- name: Provision ubuntu2404 Server
+  hosts: all
+  become: true
+  roles:
+    - set_hostname
+    - install_docker
+    - setup_network
